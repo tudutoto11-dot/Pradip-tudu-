@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">MAYA AI</string>
+    <string name="cd_maya_avatar">MAYA AI assistant avatar</string>
+    <string name="cd_hero_background">Futuristic neural wave background</string>
+    <string name="cd_voice_input">Voice input microphone</string>
+    <string name="cd_stop_listening">Stop listening</string>
+    <string name="cd_send_message">Send message</string>
+    <string name="cd_speak_message">Read message aloud</string>
+    <string name="cd_stop_speaking">Stop speaking</string>
+    <string name="cd_clear_chat">Clear chat</string>
+    <string name="cd_new_chat">New chat</string>
+    <string name="cd_delete_session">Delete conversation</string>
+    <string name="cd_copy_message">Copy message</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="firebase_notice_short">Live Gemini chat connected via Firebase AI Logic</string>
+    <string name="firebase_notice_detail">Chat and cloud history sync run on Firebase free tier with App Check. Image generation requires a Blaze billing plan.</string>
+</resources>

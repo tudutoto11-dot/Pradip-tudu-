@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "MayaUserProfile": {
+      "title": "MAYA User Profile & Settings",
+      "description": "Authenticated user's profile and female voice assistant preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "userName": {
+          "type": "string",
+          "description": "User display name (1-60 chars)."
+        },
+        "userBio": {
+          "type": "string",
+          "description": "User status or goal (0-160 chars)."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "hi"],
+          "description": "Assistant language code."
+        },
+        "autoSpeakReplies": {
+          "type": "boolean",
+          "description": "Whether MAYA reads replies aloud automatically."
+        },
+        "voiceStyleId": {
+          "type": "string",
+          "enum": ["soft", "warm", "bright"],
+          "description": "Female TTS persona style ID."
+        },
+        "voicePitch": {
+          "type": "number",
+          "description": "TTS voice pitch multiplier (0.85-1.35)."
+        },
+        "speechRate": {
+          "type": "number",
+          "description": "TTS speech rate multiplier (0.70-1.25)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "userName",
+        "userBio",
+        "languageCode",
+        "autoSpeakReplies",
+        "voiceStyleId",
+        "voicePitch",
+        "speechRate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MayaChatSession": {
+      "title": "MAYA Chat Session",
+      "description": "Metadata for a single conversation thread belonging to a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the session owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short conversation title (1-120 chars)."
+        },
+        "preview": {
+          "type": "string",
+          "description": "Latest message snippet (0-220 chars)."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "hi"],
+          "description": "Conversation language code."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Number of messages stored in this session."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last message server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "preview",
+        "languageCode",
+        "messageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MayaChatMessage": {
+      "title": "MAYA Chat Message",
+      "description": "Single message from the user or MAYA inside a chat session.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Parent chat session document ID."
+        },
+        "sender": {
+          "type": "string",
+          "enum": ["USER", "MAYA"],
+          "description": "Origin of the message."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body text (1-12000 chars)."
+        },
+        "samplePreview": {
+          "type": "boolean",
+          "description": "Whether the message was generated in preview mode."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "sessionId",
+        "sender",
+        "text",
+        "samplePreview",
+        "createdAt"
+      ]
+    },
+    "MayaStudioPrompt": {
+      "title": "MAYA Studio Prompt Record",
+      "description": "Saved prompt metadata in the AI Image Studio.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "prompt": {
+          "type": "string",
+          "description": "Image prompt text (1-1000 chars)."
+        },
+        "style": {
+          "type": "string",
+          "description": "Selected art style label (1-40 chars)."
+        },
+        "aspectRatioId": {
+          "type": "string",
+          "enum": ["1:1", "16:9", "3:4"],
+          "description": "Selected aspect ratio identifier."
+        },
+        "statusNote": {
+          "type": "string",
+          "description": "Status description note (0-500 chars)."
+        },
+        "samplePreview": {
+          "type": "boolean",
+          "description": "Whether this record is a preview entry without a generated image."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "prompt",
+        "style",
+        "aspectRatioId",
+        "statusNote",
+        "samplePreview",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/MayaUserProfile"
+      },
+      "description": "Stores each signed-in user's profile and assistant voice settings."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/MayaChatSession"
+      },
+      "description": "Stores conversation session metadata owned by userId."
+    },
+    "/users/{userId}/sessions/{sessionId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/MayaChatMessage"
+      },
+      "description": "Stores chat messages belonging to a user's session."
+    },
+    "/users/{userId}/studioPrompts/{promptId}": {
+      "schema": {
+        "$ref": "#/entities/MayaStudioPrompt"
+      },
+      "description": "Stores saved AI Image Studio prompt records owned by userId."
+    }
+  }
+}

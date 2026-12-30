@@ -1,0 +1,6 @@
+{
+  "name": "MAYA AI",
+  "description": "Futuristic Hindi & English voice AI assistant with intelligent chat, female voice synthesis, AI image generation, and cloud-synced history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

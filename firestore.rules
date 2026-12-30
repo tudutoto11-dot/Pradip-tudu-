@@ -1,0 +1,188 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(code) {
+      return code is string && code in ['en', 'hi'];
+    }
+
+    function isValidVoiceStyle(styleId) {
+      return styleId is string && styleId in ['soft', 'warm', 'bright'];
+    }
+
+    function isValidAspectRatio(ratio) {
+      return ratio is string && ratio in ['1:1', '16:9', '3:4'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 60 &&
+             data.userBio is string && data.userBio.size() <= 160 &&
+             isValidLanguage(data.languageCode) &&
+             data.autoSpeakReplies is bool &&
+             isValidVoiceStyle(data.voiceStyleId) &&
+             data.voicePitch is number && data.voicePitch >= 0.80 && data.voicePitch <= 1.40 &&
+             data.speechRate is number && data.speechRate >= 0.65 && data.speechRate <= 1.35 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSession(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.preview is string && data.preview.size() <= 220 &&
+             isValidLanguage(data.languageCode) &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 5000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMessage(data, userId, sessionId) {
+      return data.userId is string && data.userId == userId &&
+             data.sessionId is string && data.sessionId == sessionId &&
+             data.sender is string && data.sender in ['USER', 'MAYA'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 12000 &&
+             data.samplePreview is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidStudioPrompt(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 1000 &&
+             data.style is string && data.style.size() >= 1 && data.style.size() <= 40 &&
+             isValidAspectRatio(data.aspectRatioId) &&
+             data.statusNote is string && data.statusNote.size() <= 500 &&
+             data.samplePreview is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // User profile & assistant settings
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'userName', 'userBio', 'languageCode',
+                         'autoSpeakReplies', 'voiceStyleId', 'voicePitch',
+                         'speechRate', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'userName', 'userBio', 'languageCode',
+                         'autoSpeakReplies', 'voiceStyleId', 'voicePitch',
+                         'speechRate', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'userName', 'userBio', 'languageCode',
+                         'autoSpeakReplies', 'voiceStyleId', 'voicePitch',
+                         'speechRate', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Chat sessions owned by userId
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'preview', 'languageCode',
+                           'messageCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'preview', 'languageCode',
+                           'messageCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSession(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidSession(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'preview', 'languageCode', 'messageCount', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+
+        // Messages inside a user's session (immutable once created; deletable by owner)
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(sessionId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(sessionId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(sessionId) &&
+                           isValidId(messageId) &&
+                           incoming().keys().hasAll([
+                             'userId', 'sessionId', 'sender', 'text',
+                             'samplePreview', 'createdAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'userId', 'sessionId', 'sender', 'text',
+                             'samplePreview', 'createdAt'
+                           ]) &&
+                           isValidMessage(incoming(), userId, sessionId);
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(sessionId) && isValidId(messageId);
+        }
+      }
+
+      // Studio prompt records owned by userId
+      match /studioPrompts/{promptId} {
+        allow get: if isOwner(userId) && isValidId(promptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(promptId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'prompt', 'style', 'aspectRatioId',
+                           'statusNote', 'samplePreview', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'prompt', 'style', 'aspectRatioId',
+                           'statusNote', 'samplePreview', 'createdAt'
+                         ]) &&
+                         isValidStudioPrompt(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(promptId);
+      }
+    }
+  }
+}
